@@ -92,3 +92,43 @@ Expected result:
 - The function is intentionally minimal: no chunking, no persistence, and no retry queue.
 - Uploads are sent to Dembrane as a single `audio/mpeg` chunk.
 - Downloads are capped at `512 MB` in the current implementation.
+
+## Frankly Admin Promotion
+
+If you need to make someone an admin on Frankly:
+
+- **Specific Space Admin:** In the Frankly app, navigate to that space's **Members** screen and change their role to **Admin**.
+- **Instance-Level Admin (Owner):** There is no in-app flow for full instance-level access yet. You must promote them in Firebase by setting `publicUser/<UID>.appRole = "owner"` in the live Firestore project `dembrane-frankly-poc`.
+
+### Firebase CLI Flow
+
+1. Log in to Firebase:
+   ```bash
+   npx --yes firebase-tools login --reauth --no-localhost
+   ```
+
+2. List sessions and copy the `access_token`:
+   ```bash
+   npx --yes firebase-tools login:list --json
+   ```
+
+3. Set env variables and patch the document:
+   ```bash
+   TOKEN='<access_token>'
+   PROJECT='dembrane-frankly-poc'
+   UID='<firebase_uid>'
+
+   curl -X PATCH \
+     -H "Authorization: Bearer $TOKEN" \
+     -H "Content-Type: application/json" \
+     "https://firestore.googleapis.com/v1/projects/$PROJECT/databases/(default)/documents/publicUser/$UID?updateMask.fieldPaths=appRole" \
+     -d '{"fields":{"appRole":{"stringValue":"owner"}}}'
+   ```
+
+4. Verify the change:
+   ```bash
+   curl \
+     -H "Authorization: Bearer $TOKEN" \
+     "https://firestore.googleapis.com/v1/projects/$PROJECT/databases/(default)/documents/publicUser/$UID?mask.fieldPaths=displayName&mask.fieldPaths=appRole"
+   ```
+
